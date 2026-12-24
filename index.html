@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ClWrRWR6IbiURpOtNZlKHY9kxcTnLP+TbbrCmu3/Mmg='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ud4q52pCkaGETSK2AwtA2JyjIHiBiX8LYe3QCEc8yag='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:,">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Light Cycles 6"><meta name="theme-color" content="#03040d"><meta name="format-detection" content="telephone=no">
 <title>LIGHT CYCLES 6 - SINGULARITY</title>
@@ -80,6 +80,7 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--a);outline-offs
 #weather{pointer-events:none;mix-blend-mode:screen;background:linear-gradient(150deg,color-mix(in srgb,var(--a) 60%,transparent),color-mix(in srgb,var(--b) 45%,transparent));opacity:0}
 .stick{touch-action:none;position:absolute;bottom:var(--bottom);width:clamp(122px,22vmin,184px);aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(color-mix(in srgb,var(--a) 16%,transparent),#08132796);border:1px solid var(--line);border-radius:50%;color:#d8f3ff;font-size:11px}
 #turn{left:var(--pad)}#throttle{right:var(--pad)}.stick i{width:40%;aspect-ratio:1;border-radius:50%;border:1px solid #ffffff90;background:color-mix(in srgb,var(--a) 24%,transparent)}.stick span{position:absolute;top:9%}.stick span:last-child{top:auto;bottom:9%}#turn span{top:auto;left:9%;font-size:24px}#turn span:last-child{left:auto;right:9%;bottom:auto}
+#turn{background-image:radial-gradient(color-mix(in srgb,var(--a) 16%,transparent),#08132796),linear-gradient(90deg,transparent 0 46.5%,#ffffff2e 46.5% 53.5%,transparent 53.5%)}#turn span{width:34%}#turn span:first-child{text-align:left}#turn span:last-child{text-align:right}
 #actions{position:absolute;right:calc(var(--pad) + clamp(122px,22vmin,184px) + 12px);bottom:calc(var(--bottom) + 10px);display:grid;grid-template-columns:repeat(2,auto);gap:8px}#actions button{width:clamp(58px,11vmin,86px);height:clamp(58px,11vmin,86px);padding:0;border-radius:50%;color:var(--a);border-color:currentColor;touch-action:none;font-size:12px;letter-spacing:.04em}
 #actions [data-act=fire],#actions [data-act=throw]{color:#ffb398;background:#430f0ac9}#hud:not(.touch) #actions{display:none}
 [data-kit=disc] #throttle,[data-kit=disc] #turn span{display:none}[data-kit=disc] #actions{right:var(--pad)}
@@ -9036,7 +9037,9 @@ for(const id of ['turn','throttle']){
   };
   el.onpointerdown=e=>{
     if(el.pointer!=null)return;el.pointer=e.pointerId;el.setPointerCapture(e.pointerId);
-    if(turning&&kit!=='disc'){const r=el.getBoundingClientRect(),side=e.clientX-r.left-r.width/2>=0?1:-1;queueTurn(side);sticks.turn=side;knob.style.transform='translate('+(side*r.width*.22)+'px,0px)';return} /* ‹ › tap zones: one tap, one turn */
+    if(turning&&kit!=='disc'){const r=el.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2;
+      if(abs(dx)<r.width*.14)return; /* too close to the seam: ambiguous, ask for a clear left/right tap */
+      const side=dx>=0?1:-1;queueTurn(side);sticks.turn=side;knob.style.transform='translate('+(side*r.width*.26)+'px,0px)';return} /* ‹ › tap zones: one tap, one turn */
     drag(e)};
   el.onpointermove=drag;
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
