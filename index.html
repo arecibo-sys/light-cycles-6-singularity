@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PLW+4BFtG3MmzOJYPt/Grdg6U6d180yDj4//tweXKCo='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h73+bzr5TxvcCMnAojMi6Bn9MMxhxQ/bFgGPnYn/rkA='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:,">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Light Cycles 6"><meta name="theme-color" content="#03040d"><meta name="format-detection" content="telephone=no">
 <title>LIGHT CYCLES 6 - SINGULARITY</title>
@@ -9028,7 +9028,10 @@ for(const id of ['turn','throttle']){
     if(el.pointer!==e.pointerId)return;
     const r=el.getBoundingClientRect(),lim=r.width*.31,x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
     if(kit==='disc'){const s=max(lim,hypot(x,y));sticks.turn=x/s;sticks.throttle=y/s;knob.style.transform='translate('+x/s*lim+'px,'+y/s*lim+'px)';return}
-    const d=clamp(turning?x:y,-lim,lim),next=abs(d)>lim*.43?sign(d):0;if(turning&&next&&next!==sticks.turn)queueTurn(next);
+    const d=clamp(turning?x:y,-lim,lim);let next=sticks[id];
+    const t=abs(d)/lim;
+    if(t>.27)next=sign(d);else if(t<.13)next=0; /* else hold current value inside dead-band */
+    if(turning&&next&&next!==sticks.turn)queueTurn(next);
     sticks[id]=next;knob.style.transform='translate('+(turning?d:0)+'px,'+(turning?0:d)+'px)';
   };
   el.onpointerdown=e=>{if(el.pointer!=null)return;el.pointer=e.pointerId;el.setPointerCapture(e.pointerId);drag(e)};el.onpointermove=drag;
@@ -9042,7 +9045,7 @@ for(const b of document.querySelectorAll('#actions button')){
 /* free look: drag with a mouse, or two fingers in play */
 function setGesture(){
   const [a,b]=pointers.values();gesture=null;document.body.classList.remove('orbiting');
-  if(!a||!b&&a.touch&&mode!=='menu')return;
+  if(!a)return; // single finger orbits in play too; two fingers pinch-zoom
   gesture={x:b?(a.x+b.x)/2:a.x,y:b?(a.y+b.y)/2:a.y,distance:b?max(8,hypot(a.x-b.x,a.y-b.y)):0,yaw:orbit.yaw,pitch:orbit.pitch,zoom:orbit.target,moved:false};
 }
 for(const el of [$('menu'),$('view')]){
