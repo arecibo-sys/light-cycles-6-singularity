@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ud4q52pCkaGETSK2AwtA2JyjIHiBiX8LYe3QCEc8yag='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Egu5r41pe7DJv6km6F3xp2ia+bRMJiyQuPehR8e/Wm4='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:,">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Light Cycles 6"><meta name="theme-color" content="#03040d"><meta name="format-detection" content="telephone=no">
 <title>LIGHT CYCLES 6 - SINGULARITY</title>
@@ -80,7 +80,6 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--a);outline-offs
 #weather{pointer-events:none;mix-blend-mode:screen;background:linear-gradient(150deg,color-mix(in srgb,var(--a) 60%,transparent),color-mix(in srgb,var(--b) 45%,transparent));opacity:0}
 .stick{touch-action:none;position:absolute;bottom:var(--bottom);width:clamp(122px,22vmin,184px);aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(color-mix(in srgb,var(--a) 16%,transparent),#08132796);border:1px solid var(--line);border-radius:50%;color:#d8f3ff;font-size:11px}
 #turn{left:var(--pad)}#throttle{right:var(--pad)}.stick i{width:40%;aspect-ratio:1;border-radius:50%;border:1px solid #ffffff90;background:color-mix(in srgb,var(--a) 24%,transparent)}.stick span{position:absolute;top:9%}.stick span:last-child{top:auto;bottom:9%}#turn span{top:auto;left:9%;font-size:24px}#turn span:last-child{left:auto;right:9%;bottom:auto}
-#turn{background-image:radial-gradient(color-mix(in srgb,var(--a) 16%,transparent),#08132796),linear-gradient(90deg,transparent 0 46.5%,#ffffff2e 46.5% 53.5%,transparent 53.5%)}#turn span{width:34%}#turn span:first-child{text-align:left}#turn span:last-child{text-align:right}
 #actions{position:absolute;right:calc(var(--pad) + clamp(122px,22vmin,184px) + 12px);bottom:calc(var(--bottom) + 10px);display:grid;grid-template-columns:repeat(2,auto);gap:8px}#actions button{width:clamp(58px,11vmin,86px);height:clamp(58px,11vmin,86px);padding:0;border-radius:50%;color:var(--a);border-color:currentColor;touch-action:none;font-size:12px;letter-spacing:.04em}
 #actions [data-act=fire],#actions [data-act=throw]{color:#ffb398;background:#430f0ac9}#hud:not(.touch) #actions{display:none}
 [data-kit=disc] #throttle,[data-kit=disc] #turn span{display:none}[data-kit=disc] #actions{right:var(--pad)}
@@ -8984,7 +8983,7 @@ $('dialog').onclick=e=>{if(e.target===$('dialog')&&mode!=='over')closeDialog()};
 document.addEventListener('click',e=>{unlockVoice();const b=e.target.closest?.('button');if(b&&!b.classList.contains('audio')){primeAudio();sfx('ui');b.blur()}});
 for(const type of ['pointerdown','pointerup','touchend','keydown'])addEventListener(type,e=>{if(prefs.sound&&context?.state!=='running'&&!e.target.closest?.('.audio,#sound'))primeAudio()},{capture:true});
 setInterval(()=>{if($('prefs').hidden||$('dialog').hidden)return;const m=meter();tellTune();label('meter',m?'rms '+m.rms+' · peak '+m.peak+' · clipped '+m.clipped:'sound is off')},250);
-const queueTurn=s=>{if(mode==='play'&&kit!=='disc'&&route.length<2)route.push(s)}; /* turn input is deliberate taps now — no dedupe, double-tap double-turns */
+const queueTurn=s=>{if(mode==='play'&&kit!=='disc'&&route.length<2&&route[route.length-1]!==s)route.push(s)};
 function clearInput(){
   endOrbit();keys.clear();route.length=0;fireHeld=shotQueued=false;
   for(const id of ['turn','throttle']){sticks[id]=0;$(id).pointer=null;$(id).querySelector('i').style.transform=''}
@@ -9029,27 +9028,14 @@ for(const id of ['turn','throttle']){
     if(el.pointer!==e.pointerId)return;
     const r=el.getBoundingClientRect(),lim=r.width*.38,x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
     if(kit==='disc'){const s=max(lim,hypot(x,y));sticks.turn=x/s;sticks.throttle=y/s;knob.style.transform='translate('+x/s*lim+'px,'+y/s*lim+'px)';return}
-    if(turning)return; /* cycle steering is tap-to-turn: one press = one turn, decided in pointerdown */
-    const d=clamp(y,-lim,lim);let next=sticks.throttle;
+    const d=clamp(turning?x:y,-lim,lim);let next=sticks[id];
     const t=abs(d)/lim;
-    if(t>.2)next=sign(d);else if(t<.1)next=0; /* boost engage 20% of throw, release 10%, hold between */
-    sticks.throttle=next;knob.style.transform='translate(0px,'+d+'px)';
+    if(t>.2)next=sign(d);else if(t<.1)next=0; /* engage 20% of throw, release 10%, hold between */
+    if(turning&&next&&next!==sticks.turn)queueTurn(next);
+    sticks[id]=next;knob.style.transform='translate('+(turning?d:0)+'px,'+(turning?0:d)+'px)';
   };
-  el.onpointerdown=e=>{
-    e.preventDefault(); /* block ios mouse-compat/double-tap gesture swallowing the touch */
-    if(el.pointer!=null&&el.pointer!==e.pointerId){ /* stale pointer from a gesture ios ended silently: last tap always takes over */
-      try{el.releasePointerCapture(el.pointer)}catch{}
-      el.pointer=null;el.querySelector('i').style.transform='';sticks[id]=0;}
-    el.pointer=e.pointerId;el.setPointerCapture(e.pointerId);
-    if(turning&&kit!=='disc'){const r=el.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2;
-      if(abs(dx)<r.width*.14)return; /* too close to the seam: ambiguous, ask for a clear left/right tap */
-      const side=dx>=0?1:-1;queueTurn(side);sticks.turn=side;knob.style.transform='translate('+(side*r.width*.26)+'px,0px)';return} /* ‹ › tap zones: one tap, one turn */
-    drag(e)};
-  el.onpointermove=drag;
-  el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
-    if(e.pointerId!==el.pointer)return;el.pointer=null;
-    if(turning&&kit!=='disc'){sticks.turn=0;knob.style.transform='';return} /* knob snaps back, no queued leftovers */
-    sticks[id]=0;if(kit==='disc')sticks.throttle=0;knob.style.transform=''};
+  el.onpointerdown=e=>{if(el.pointer!=null)return;el.pointer=e.pointerId;el.setPointerCapture(e.pointerId);drag(e)};el.onpointermove=drag;
+  el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(e.pointerId!==el.pointer)return;el.pointer=null;sticks[id]=0;if(kit==='disc')sticks.throttle=0;knob.style.transform=''};
 }
 for(const b of document.querySelectorAll('#actions button')){
   const name=b.dataset.act;
