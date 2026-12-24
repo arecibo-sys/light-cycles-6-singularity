@@ -9036,7 +9036,11 @@ for(const id of ['turn','throttle']){
     sticks.throttle=next;knob.style.transform='translate(0px,'+d+'px)';
   };
   el.onpointerdown=e=>{
-    if(el.pointer!=null)return;el.pointer=e.pointerId;el.setPointerCapture(e.pointerId);
+    e.preventDefault(); /* block ios mouse-compat/double-tap gesture swallowing the touch */
+    if(el.pointer!=null&&el.pointer!==e.pointerId){ /* stale pointer from a gesture ios ended silently: last tap always takes over */
+      try{el.releasePointerCapture(el.pointer)}catch{}
+      el.pointer=null;el.querySelector('i').style.transform='';sticks[id]=0;}
+    el.pointer=e.pointerId;el.setPointerCapture(e.pointerId);
     if(turning&&kit!=='disc'){const r=el.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2;
       if(abs(dx)<r.width*.14)return; /* too close to the seam: ambiguous, ask for a clear left/right tap */
       const side=dx>=0?1:-1;queueTurn(side);sticks.turn=side;knob.style.transform='translate('+(side*r.width*.26)+'px,0px)';return} /* ‹ › tap zones: one tap, one turn */
